@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "Plant": {
+      "title": "Plant",
+      "description": "Represents a rock crusher plant unit.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "location": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "A sales transaction for a specific plant.",
+      "type": "object",
+      "properties": {
+        "plantId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "customerName": { "type": "string" },
+        "materialType": { "type": "string" },
+        "trips": { "type": "number" },
+        "quantityM3": { "type": "number" },
+        "pricePerM3": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentType": { "type": "string", "enum": ["Cash", "Credit"] },
+        "recordedBy": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "bookNumber": { "type": "string" },
+        "truckNumber": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["plantId", "customerName", "materialType", "quantityM3", "pricePerM3", "totalAmount", "paymentType"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Client profile with balance tracking.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "balance": { "type": "number" },
+        "priceTier": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Diesel supplier with credit tracking.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "balance": { "type": "number" },
+        "totalLitersSupplied": { "type": "number" }
+      },
+      "required": ["name"]
+    },
+    "Equipment": {
+      "title": "Equipment",
+      "description": "Machinery fleet management.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "hourMeter": { "type": "number" },
+        "dieselConsumptionLiters": { "type": "number" },
+        "plantId": { "type": "string" }
+      },
+      "required": ["name", "plantId"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "HR and payroll data.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "baseSalary": { "type": "number" },
+        "overtimeRate": { "type": "number" },
+        "advances": { "type": "number" },
+        "plantId": { "type": "string" }
+      },
+      "required": ["name", "plantId"]
+    },
+    "User": {
+      "title": "User",
+      "description": "App user with role and plant association.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["owner", "accountant", "scale"] },
+        "assignedPlantId": { "type": "string" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Daily petty cash expenses.",
+      "type": "object",
+      "properties": {
+        "plantId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "amount": { "type": "number" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "recordedBy": { "type": "string" },
+        "recipient": { "type": "string" },
+        "representativeId": { "type": "string" }
+      },
+      "required": ["plantId", "amount", "description", "category"]
+    },
+    "Representative": {
+      "title": "Representative",
+      "description": "Purchase representative with custody balance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "custodyBalance": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "custodyBalance"]
+    },
+    "CustodyTransaction": {
+      "title": "Custody Transaction",
+      "description": "Ledger of funds added to or removed from a representative's custody.",
+      "type": "object",
+      "properties": {
+        "representativeId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["add", "deduct"] },
+        "description": { "type": "string" },
+        "recordedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["representativeId", "amount", "type"]
+    },
+    "Vendor": {
+      "title": "Vendor",
+      "description": "Supplier for credit-based purchases.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "balance": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type"]
+    }
+  },
+  "firestore": {
+    "/plants/{plantId}": { "schema": "Plant", "description": "Plants collection" },
+    "/sales/{saleId}": { "schema": "Sale", "description": "Sales records" },
+    "/customers/{customerId}": { "schema": "Customer", "description": "Global customers" },
+    "/suppliers/{supplierId}": { "schema": "Supplier", "description": "Diesel suppliers" },
+    "/fleet/{equipmentId}": { "schema": "Equipment", "description": "Fleet machinery" },
+    "/hr/{employeeId}": { "schema": "Employee", "description": "Employee records" },
+    "/users/{userId}": { "schema": "User", "description": "System users" },
+    "/expenses/{expenseId}": { "schema": "Expense", "description": "Daily expenses" },
+    "/representatives/{repId}": { "schema": "Representative", "description": "Purchase representatives" },
+    "/custody_transactions/{txId}": { "schema": "CustodyTransaction", "description": "Custody ledger" },
+    "/vendors/{vendorId}": { "schema": "Vendor", "description": "Suppliers and vendors" }
+  }
+}

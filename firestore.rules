@@ -1,0 +1,203 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function getUserData() {
+      // Use get() and gracefully handle if it doesn't exist by checking existence first
+      // In rules, accessing .data on a non-existent get() result is an error.
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) ? get(path).data : null;
+    }
+
+    function hasRole(role) {
+      let data = getUserData();
+      return isSignedIn() && data != null && data.role == role;
+    }
+
+    function isOwner() {
+      return isSignedIn() && (
+        ('email' in request.auth.token && request.auth.token.email == 'asport199a@gmail.com') || 
+        ('email' in request.auth.token && request.auth.token.email == 'ASport199a@gmail.com') ||
+        hasRole('owner')
+      );
+    }
+
+    function isAccountant() {
+      return hasRole('accountant');
+    }
+
+    function isScale() {
+      return hasRole('scale');
+    }
+
+    function isAssignedPlant(plantId) {
+      return getUserData().assignedPlantId == plantId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validations ---
+    function isValidPlant(data) {
+      return data.keys().hasAll(['name']) && 
+             data.name is string && data.name.size() > 0 && data.name.size() < 100;
+    }
+
+    function isValidSale(data) {
+      return data.keys().hasAll(['plantId', 'customerName', 'materialType', 'quantityM3', 'pricePerM3', 'totalAmount', 'paymentType', 'date']) &&
+             data.plantId is string && data.customerName is string && data.materialType is string &&
+             data.quantityM3 is number && data.pricePerM3 is number && data.totalAmount is number &&
+             data.paymentType in ['Cash', 'Credit'];
+    }
+
+    function isValidCustomer(data) {
+       return data.keys().hasAll(['name', 'balance']) &&
+              data.name is string && data.balance is number;
+    }
+
+    function isValidSupplier(data) {
+       return data.keys().hasAll(['name', 'balance', 'totalLitersSupplied']) &&
+              data.name is string && data.balance is number && data.totalLitersSupplied is number;
+    }
+
+    function isValidEquipment(data) {
+       return data.keys().hasAll(['name', 'plantId']) &&
+              data.name is string && data.plantId is string;
+    }
+
+    function isValidEmployee(data) {
+       return data.keys().hasAll(['name', 'plantId', 'baseSalary']) &&
+              data.name is string && data.plantId is string && data.baseSalary is number;
+    }
+
+    function isValidExpense(data) {
+       return data.keys().hasAll(['plantId', 'amount', 'description', 'category', 'date']) &&
+              data.plantId is string && data.amount is number && data.description is string &&
+              data.category is string;
+    }
+
+    // --- Match Blocks ---
+
+    // Users
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+      allow read, write: if isOwner();
+    }
+
+    // Plants
+    match /plants/{plantId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isOwner();
+    }
+
+    // Sales
+    match /sales/{saleId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && (isOwner() || isAccountant() || isScale());
+      allow update: if isSignedIn() && (isOwner() || isAccountant());
+      allow delete: if isOwner();
+    }
+
+    // Customers
+    match /customers/{customerId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && (request.auth.token.email == 'ASport199a@gmail.com' || isOwner() || isAccountant());
+      allow delete: if isOwner();
+    }
+
+    // Suppliers
+    match /suppliers/{supplierId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && (isOwner() || isAccountant());
+      allow delete: if isOwner();
+    }
+
+    // Fleet
+    match /fleet/{equipmentId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && (isOwner() || isAccountant());
+      allow delete: if isOwner();
+    }
+
+    // HR
+    match /hr/{employeeId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && (isOwner() || isAccountant());
+      allow delete: if isOwner();
+    }
+
+    // Attendance
+    match /attendance/{docId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && (isOwner() || isAccountant());
+      allow delete: if isOwner();
+    }
+
+    // Salaries
+    match /salaries/{docId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && (isOwner() || isAccountant());
+      allow delete: if isOwner();
+    }
+
+    // Expenses
+    match /expenses/{expenseId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isOwner() || isAccountant() || (isSignedIn() && resource.data.representativeId == request.auth.uid);
+    }
+
+    // Representatives
+    match /representatives/{repId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
+      allow delete: if isOwner() || isAccountant();
+    }
+
+    // Custody Transactions
+    match /custody_transactions/{txId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isOwner() || isAccountant() || (isSignedIn() && resource.data.representativeId == request.auth.uid);
+    }
+
+    // Vendors
+    match /vendors/{vendorId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && (isOwner() || isAccountant());
+      allow delete: if isOwner();
+    }
+
+    // Vendor Transactions
+    match /vendor_transactions/{txId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && (isOwner() || isAccountant());
+      allow delete: if isOwner() || isAccountant();
+    }
+  }
+}
